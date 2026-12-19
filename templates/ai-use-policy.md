@@ -16,9 +16,9 @@ The list is at [link]. Want a new tool? Ask [name]. You'll get an answer within 
 | **Public** | Our website, published prices | Any approved tool |
 | **Internal** | Meeting notes, work instructions | Approved tools, work account only |
 | **Personal** | Customer names, emails, job applications | Only tools marked for personal data |
-| **Restricted** | Passwords, bank details, health records, government ID numbers | Never, unless [name] has approved that exact use in writing |
+| **Restricted** | Bank details, health records, government ID numbers | Never, unless [name] has approved that exact use in writing |
 
-Not sure? Treat it as restricted and ask. Never put passwords or keys in an AI tool.
+Not sure? Treat it as restricted and ask. **Passwords and keys never go in an AI tool. Nobody can approve that.**
 
 ## 3. Check before you use it
 AI tools can make things up and sound sure. Check names, numbers, dates, quotes and links. If you can't check it, don't use it.
@@ -33,6 +33,6 @@ Tell people when they're talking to an AI. Don't use AI to copy a real person's 
 Ask [name] before you give any tool access to email, files, the CRM or the accounting system. Give it only the access it needs.
 
 ## 7. Tell us quickly when something goes wrong
-Pasted the wrong thing? Sent a wrong answer? Tell [name or channel] the same day. **You won't be punished for reporting an honest mistake.**
+Pasted the wrong thing? Sent a wrong answer? Tell [name or channel] the same day. **[You won't be punished for reporting an honest mistake.]** *Keep this line only if leadership agrees and means it.*
 
 **Questions:** [name, channel]

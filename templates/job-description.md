@@ -51,4 +51,4 @@ You decide where AI should and shouldn't be used in our company, get it working 
 
 Give the candidate [a made-up workflow list](../examples/demo-company.csv). Ask which one they'd start with, which they'd refuse, and what would make them stop. Good answers ask who does the work today, and who checks it.
 
-**We review every application ourselves.** [How to apply, and how to ask for adjustments.]
+[A person reads every application. *Keep this only if it's true.*] [How to apply, and how to ask for adjustments.]

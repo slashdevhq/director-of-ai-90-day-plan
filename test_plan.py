@@ -55,6 +55,42 @@ class Case(unittest.TestCase):
         self.assertIn(message, self.errors.getvalue())
 
 
+# One per spelling. Written out here, so a word lost from plan.py is noticed.
+NOBODY = ("", "-", "--", "\u2013", "\u2014", "?", "0", "#N/A", "N/A", "n.a.", "na", "none",
+          "None yet",
+          "nobody", "Nobody.", "nobody yet", "Currently nobody", "no one", "No-one", "no\u2010one",
+          "noone", "At night noone", "no", "no owner", "not assigned", "nil", "null", "unknown",
+          "unclear", "pending", "someone", "anyone", "everyone", "TBD", "Manager (TBD)", "TBC",
+          "T.B.A.: tba", "to be decided", "to be confirmed", "vacant", "Role vacant", "unassigned")
+TOOLS = ("AI", "A.I. tool", "ChatGPT", "the tool", "GPT-5", "gpt4o", "Open AI assistant", "OpenAI",
+         "Claude", "Anthropic Claude", "Anthropic", "Gemini", "Microsoft Copilot", "Grok",
+         "Perplexity", "an LLM", "Bot", "chatbot", "Robot", "software", "The system", "the app",
+         "computer", "machine", "The model itself", "algorithm", "automation", "Automated check",
+         "automatic", "Checked automatically", "auto", "script", "Zapier")
+
+# One risky name per word in LOOK_AGAIN. Each one only contains its own word.
+RISKY = {
+    "cv": "Screen CVs", "resume": "Read r\u00e9sum\u00e9s", "recruit": "Recruit drivers",
+    "interview": "Score interviews", "hire": "Choose who to hire", "hiring": "Plan hiring",
+    "applicant": "Rank applicants", "candidate": "Reject candidates", "fire": "Fire people",
+    "firing": "Plan firings", "dismiss": "Dismiss workers", "terminat": "Terminate staff",
+    "layoff": "Plan layoffs", "redundan": "Choose redundancies",
+    "disciplin": "Start disciplinary steps", "wage": "Set wages", "salar": "Change salaries",
+    "bonus": "Decide bonuses", "pay": "Pay suppliers", "invoice": "Approve invoices",
+    "refund": "Give refunds", "wire": "Send wire transfers", "credit": "Set credit limits",
+    "loan": "Approve loans", "mortgage": "Approve mortgages", "tax": "File tax returns",
+    "fraud": "Flag fraud", "claim": "Deny claims", "insur": "Set insurance cover",
+    "underwrit": "Underwrite policies", "tenant": "Choose tenants", "evict": "Evict families",
+    "diagnos": "Diagnose illness", "medical": "Give medical answers",
+    "medicat": "Adjust medication", "patient": "Call patients", "prescri": "Write prescriptions",
+    "dose": "Adjust doses", "dosage": "Set dosages", "dosing": "Plan dosing",
+    "symptom": "Assess symptoms", "therap": "Plan therapy", "triage": "Triage callers",
+    "injur": "Report injuries", "safety": "Approve safety checks", "gas": "Check gas lines",
+    "crane": "Plan crane lifts", "legal": "Give legal answers", "lawsuit": "Answer lawsuits",
+    "court": "File court papers", "contract": "Change contracts", "nda": "Sign NDAs",
+    "agreement": "Change agreements", "password": "Reset passwords"}
+
+
 class Groups(Case):
     def test_good_workflow_is_ranked(self):
         self.assertEqual(self.group(), plan.RANKED)
@@ -77,6 +113,31 @@ class Groups(Case):
             with self.subTest(change):
                 self.assertEqual(self.group(**change), group)
 
+    def test_every_way_to_say_nobody(self):
+        for text in NOBODY:
+            for column in ("who_checks", "owner"):
+                with self.subTest(text=text, column=column):
+                    w = self.read({column: text})[0]
+                    group, reasons = plan.sort_workflow(w)
+                    self.assertEqual(group, plan.NOT_YET)
+                    self.assertIn("nobody", " ".join(reasons))
+
+    def test_a_tool_is_not_a_person(self):
+        for text in TOOLS:
+            for column in ("who_checks", "owner"):
+                with self.subTest(text=text, column=column):
+                    w = self.read({column: text})[0]
+                    group, reasons = plan.sort_workflow(w)
+                    self.assertEqual(group, plan.NOT_YET)
+                    self.assertIn("a tool can't be", " ".join(reasons))
+
+    def test_real_people_are_accepted(self):
+        for text in ("Kim", "Na Li", "N. A. Smith", "Noah", "Nora Nott", "Director of AI",
+                     "Head of Software", "IT manager", "Claude Dupont", "Aida", "Systems lead",
+                     "Sam, with ChatGPT", "O'Neil", "李娜", "Tobias"):
+            with self.subTest(text):
+                self.assertEqual(self.group(who_checks=text, owner=text), plan.RANKED)
+
     def test_the_strictest_reason_wins(self):
         self.assertEqual(self.group(decides_about_people="yes", who_checks="nobody",
                                     exact_rules="yes", times_per_month="1"), plan.PERSON)
@@ -88,7 +149,7 @@ class Groups(Case):
             _, text = self.run_plan(rows, "--weights", weights)
             ranked = text.split("## Where to start")[1].split("## Keep with a person")[0]
             self.assertNotIn("Huge but severe", ranked)
-            self.assertIn("| Workflow | Sort emails |", text)
+            self.assertIn("suggests **Sort emails** as the pilot", text)
 
 
 class Scores(Case):
@@ -124,12 +185,110 @@ class Scores(Case):
         self.assertTrue(all(any(o.values()) for o in plan.other_weights(only_time).values()))
 
 
+    def test_hours_are_rounded_down_before_the_rules(self):
+        for minutes, shown, group in (("0.3999", "3.9", plan.SMALL), ("0.4", "4", plan.RANKED)):
+            w = self.read(dict(minutes_each=minutes))[0]
+            self.assertEqual((plan.num(w.hours), plan.sort_workflow(w)[0]), (shown, group))
+        w = self.read(dict(minutes_each="3.9999"))[0]
+        self.assertEqual(plan.points(w)["time"], (2, "a fair amount of time (39.9 hours a month)"))
+
+    def test_each_answer_is_explained_in_words(self):
+        for harm, words in (("low", "a mistake is a small annoyance"),
+                            ("medium", "a mistake would cost some money or goodwill"),
+                            ("high", "a mistake would be expensive")):
+            _, text = self.run_plan(csv_text(dict(harm_if_wrong=harm)))
+            self.assertIn(f"the information is in one place; {words}; a person can check it "
+                          "quickly |", text)
+
+
 class Plans(Case):
+    def test_each_risky_word_stops_the_pilot(self):
+        self.assertEqual(set(RISKY), set(plan.LOOK_AGAIN))
+        for word, name in RISKY.items():
+            with self.subTest(name):
+                w = self.read(dict(workflow=name))[0]
+                self.assertIn(f'contain "{word}"', plan.look_again(w)[0])
+                _, text = self.run_plan(csv_text(dict(workflow=name, times_per_month="5000",
+                                                      minutes_each="1"), {}))
+                self.assertIn("suggests **Sort emails** as the pilot", text)
+
+    def test_team_and_systems_are_checked_too(self):
+        for change in (dict(team="Payroll"), dict(systems="Email; Claims portal")):
+            _, text = self.run_plan(csv_text(change))
+            self.assertIn("Look again before you start these", text)
+            self.assertNotIn("run one pilot", text)
+
+    def test_words_inside_other_words_are_left_alone(self):
+        self.assertEqual(plan.look_again(self.read(dict(workflow="Standard agenda repayload"))[0]),
+                         [])
+
+    def test_every_pilot_shows_its_answers_and_starts_with_the_warning(self):
+        for name in ("Sort emails", "Decide who gets extra shifts"):
+            _, text = self.run_plan(csv_text(dict(workflow=name, data_sensitivity="personal")))
+            month = text.split("## Days 1 to 30")[1].split("## Days 31")[0]
+            for line in ("| Harm if it goes wrong | A mistake is a small annoyance |",
+                         "| Decides something important about a person | No |",
+                         "| Most sensitive data | Personal |", "| Who checks every result | Kim |"):
+                self.assertIn(line, month)
+            boxes = [x for x in month.splitlines() if x.startswith("- [ ]")]
+            self.assertEqual(boxes[0], "- [ ] Confirm this doesn't affect who gets hired, paid, "
+                             "treated, insured or turned down, anyone's safety, a payment or a "
+                             "legal right. The program can't tell. If it does, stop.")
+            self.assertEqual(boxes[1], "- [ ] Confirm Kim has agreed to check every result.")
+            self.assertIn("**No flag doesn't mean safe.**", text)
+
+    def test_high_harm_is_never_the_pilot(self):
+        rows = csv_text(dict(workflow="Costly", harm_if_wrong="high", times_per_month="9000"), {})
+        for weights in ("time=10,data=0,harm=0,check=0", "time=3,data=2,harm=3,check=2"):
+            _, text = self.run_plan(rows, "--weights", weights)
+            self.assertIn("suggests **Sort emails** as the pilot", text)
+        _, text = self.run_plan(csv_text(dict(harm_if_wrong="high")))
+        self.assertNotIn("run one pilot", text)
+
+    def test_hours_that_look_impossible(self):
+        _, text = self.run_plan(csv_text(dict(times_per_month="50000")))
+        self.assertIn("2,500 hours a month is the work of more than 10 people", text)
+        self.assertIn("the work of about 15.6 people", text)
+        self.assertNotIn("run one pilot", text)
+        for people, warned in (("1", False), ("0", False)):
+            self.assertEqual(self.warned("1000", people), warned)
+        self.assertTrue(self.warned("3300", "1"))
+        self.assertFalse(self.warned("3300", "2"))
+
+    def warned(self, times, people):
+        self.source.write_text(csv_text(dict(times_per_month=times)))
+        self.out.unlink(missing_ok=True)
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            plan.main([str(self.source), "--out", str(self.out), "--people", people])
+        return "Check your numbers" in printed.getvalue()
+
+    def test_what_comes_next_is_true(self):
+        for other, words in (
+                (dict(workflow="Two"), 'prepare "Two"'),
+                (dict(workflow="Pay bills"), "The other ranked workflows need a second look"),
+                (dict(workflow="Slow", who_checks=""), "No other workflow was ranked")):
+            _, text = self.run_plan(csv_text({}, other))
+            self.assertIn(words, text)
+
+    def test_ties_below_a_flagged_workflow_are_not_called_first(self):
+        _, text = self.run_plan(csv_text(
+            dict(workflow="Pay bills", times_per_month="3000"), dict(workflow="A1"),
+            dict(workflow="B1")))
+        self.assertIn("These have the same score: A1; B1.", text)
+        self.assertNotIn("top score", text)
+
+    def test_weights_text_says_how_many_sets_were_really_compared(self):
+        _, text = self.run_plan(csv_text({}), "--weights", "time=1,data=0,harm=0,check=0")
+        self.assertIn("You only count one part", text)
+        _, text = self.run_plan(csv_text({}), "--weights", "time=1,data=1,harm=0,check=0")
+        # 1:1, 2:1, 1:2, 0:1 and 1:0
+        self.assertIn("with 5 sets of weights", text)
+
     def test_risky_name_is_not_picked_as_pilot(self):
         _, text = self.run_plan(csv_text(dict(workflow="Reject job applicants",
                                               times_per_month="5000"), {}))
         self.assertIn("Look again", text)
-        self.assertIn("| Workflow | Sort emails |", text)
+        self.assertIn("suggests **Sort emails** as the pilot", text)
 
     def test_only_risky_names_means_no_pilot(self):
         _, text = self.run_plan(csv_text(dict(workflow="Reject job applicants")))
@@ -159,7 +318,15 @@ class Plans(Case):
         self.assertNotIn("\n# Title", text)
         self.assertNotIn("<img", text)
         self.assertNotIn("[link]", text)
-        self.assertIn(r"| Workflow | A \| B # Title &lt;img src=x&gt;", text)
+        self.assertIn(r"| Your answers | A \| B # Title &lt;img src=x&gt;", text)
+
+
+    def test_no_live_links_names_or_maths(self):
+        _, text = self.run_plan(csv_text(dict(
+            workflow="See https://example.com or WWW.example.com, ask @sam, $x$ a@example.com")))
+        for live in ("https://", "WWW.e", "@sam", "$x", "a@e"):
+            self.assertNotIn(live, text)
+        self.assertIn("https<span>://</span>example.com", text)
 
 
 class Files(Case):
@@ -176,16 +343,31 @@ class Files(Case):
         self.assertFalse((self.folder / "elsewhere.md").exists())
 
     def test_files_we_cannot_read(self):
-        self.refused(b"", "Missing columns")
+        self.refused(b"", "This file is empty")
         self.refused(",".join(plan.COLUMNS), "no workflows")
         self.refused(csv_text({}).encode("utf-16"), "CSV UTF-8")
         self.refused(csv_text(dict(team="Café")).encode("cp1252"), "CSV UTF-8")
-        self.refused(csv_text({}).replace(",", ";"), "not semicolons")
+        self.refused(csv_text({}).replace(",", "\t"), "separated by tabs")
+        self.refused("sep=,\n" + csv_text({}), "Delete the first line (sep=,)")
+        self.refused('"sep=;"\n' + csv_text({}).replace(",", ";"), "Delete the first line")
+        for blank in ("\n", ",,,\n", ";;;\r\n"):
+            self.refused(blank + csv_text({}), "The first line is empty")
+        self.refused(csv_text({}).replace(",team,", ";team;"), "Missing columns")
         self.refused(csv_text({}).replace("team", "owner", 1), "Missing columns: team")
         self.refused(csv_text({}).replace("systems", "systems,team").replace(
             '"Email"', '"Email","x"'), "appear twice")
         self.refused(csv_text({}) + '"never closed', "can't read this line")
         self.refused(csv_text({}) + "a,b\n", "Line 3: 2 cells")
+        self.assertIn("A cell is missing", self.errors.getvalue())
+        self.refused(csv_text({}).rstrip() + ",extra\n", "put the cell in quotes")
+
+    def test_semicolons_give_the_same_plan_as_commas(self):
+        rows = csv_text({}, dict(workflow="Second, with a comma", systems="Email; CRM"))
+        _, commas = self.run_plan(rows)
+        code, semicolons = self.run_plan(rows.replace('","', '";"').replace(
+            ",".join(plan.COLUMNS), ";".join(plan.COLUMNS)))
+        self.assertEqual(code, 0)
+        self.assertEqual(semicolons, commas)
 
     def test_excel_mark_and_blank_lines_are_fine(self):
         code, _ = self.run_plan(b"\xef\xbb\xbf" + csv_text({}).encode() + b"\n,,,,,,,,,,,,,\n")
@@ -195,7 +377,9 @@ class Files(Case):
         for column, value in (("times_per_month", "1,200"), ("times_per_month", "0"),
                               ("times_per_month", "-5"), ("minutes_each", "nan"),
                               ("minutes_each", "inf"), ("minutes_each", "1e9"),
-                              ("minutes_each", "10001"), ("minutes_each", ""),
+                              ("minutes_each", "10001"), ("minutes_each", "1.2.3"),
+                              ("minutes_each", "1x5"), ("times_per_month", "1.200"),
+                              ("times_per_month", "12.000"), ("minutes_each", ""),
                               ("goes_wrong_per_100", "101"), ("goes_wrong_per_100", "5%"),
                               ("harm_if_wrong", "lowish"), ("decides_about_people", ""),
                               ("data_sensitivity", ""), ("workflow", "")):

@@ -4,7 +4,7 @@
 
 **A Director of AI decides where a company should and shouldn't use AI, gets it working safely in daily work, and stops what isn't working.** In the first 90 days they should rank your workflows, agree the rules, run one pilot with a person checking every result, and then decide in writing whether to keep it.
 
-That's true whether the person is an employee, a part-time leader or a partner company. This repo has the plan, six templates, and a small program that ranks your own workflows and explains every score.
+That's true whether the person is an employee, a part-time leader or a partner company. This repo has the plan, six templates, and a small program that ranks your own workflows and explains every score. If you'd rather have someone else take it on, see [how the role works with an outside partner](https://slashdev.io/director-of-ai).
 
 **Last checked: December 19, 2026.**
 
@@ -41,7 +41,7 @@ Before you rank anything, take out the work that shouldn't go to AI:
 | Nobody checks the result, or nobody owns it | Not yet. Name someone |
 | Checking is as hard as doing the work | Not yet. You'd be trusting it blind |
 | The information isn't written down | Not yet. Write it down first |
-| It uses bank details, health records or passwords | Not yet. Settle contracts and access first |
+| It uses bank details or health records | Not yet. Settle contracts and access first |
 | It already goes wrong a lot | Not yet. Fix the process first |
 | The steps follow exact rules | Use ordinary software. It gives the same answer every time |
 
@@ -102,22 +102,22 @@ Ninety days is enough to prove one workflow and set good habits. It isn't enough
 
 This is a **made-up** cleaning and maintenance company with 60 people. We invented its [25 workflows](examples/demo-company.csv) and every number in them, so don't use them as a benchmark.
 
-<img src="assets/sorted.jpg" alt="Where the made-up company's 25 workflows ended up: 10 could be a first project, 5 stay with a person, 6 are not ready yet, 3 need ordinary software and 1 is too small" width="100%">
+<img src="assets/sorted.jpg" alt="Where the made-up company's 25 workflows ended up: 10 could be a first project but 2 of those need a second look, 5 stay with a person, 6 are not ready yet, 3 need ordinary software and 1 is too small" width="100%">
 
 ### What the work takes today
 
 <!-- from the plan -->
 | Group | Workflows | Hours spent a month |
 |---|---|---|
-| Could be a first project | 10 | 306.7 |
+| Could be a first project (2 need a second look first) | 10 | 306.6 |
 | Keep with a person | 5 | 47.3 |
-| Not yet | 6 | 97.2 |
-| Use ordinary software | 3 | 38.7 |
+| Not yet | 6 | 97.1 |
+| Use ordinary software | 3 | 38.6 |
 | Too small for now | 1 | 3 |
-| **All workflows** | **25** | **492.8** |
+| **All workflows** | **25** | **492.6** |
 <!-- end -->
 
-**These are hours spent, not hours saved.** Nobody can know the saving before a pilot, so the program doesn't guess. Figures are rounded, so they may not add up exactly.
+**These are hours spent, not hours saved.** Nobody can know the saving before a pilot, so the program doesn't guess. Each figure is rounded down to a tenth of an hour.
 
 ### The top of the list
 
@@ -144,7 +144,13 @@ This is a **made-up** cleaning and maintenance company with 60 people. We invent
 
 Six more are "not yet". Entering supplier invoices takes 31 hours a month and looks tempting, but it uses bank details. The weekly cleaning schedule already goes wrong 22 times in 100, so the process comes first.
 
-It also held back "Draft replies to refund requests". The answers in the spreadsheet looked fine, but the word "refund" made it ask for a second look before anyone starts.
+Two of the ten on the ranked list need a second look: "Draft replies to refund requests" and "Draft reminders for late invoices". Their answers looked fine, but the words "refund" and "invoice" made the program ask, so it won't suggest either as the pilot. The second one may well be a false alarm. Someone has to look and decide.
+
+### The warning that comes with every pilot
+
+The plan suggests a pilot, shows the answers it relied on, and starts its checklist with this, whatever the workflow is called:
+
+> Confirm this doesn't affect who gets hired, paid, treated, insured or turned down, anyone's safety, a payment or a legal right. The program can't tell. If it does, stop.
 
 ### Would other weights change the order?
 
@@ -183,12 +189,13 @@ python3 plan.py examples/demo-company.csv --out my-plan.md
 It prints this, and saves the plan as a new file:
 
 ```text
-Read 25 workflows: 492.8 hours a month today.
-10 could be a first project. 15 should wait, stay with a person, use ordinary software or stay by hand.
+Read 25 workflows: 492.6 hours a month today.
+Could be a first project (2 need a second look first): 10
+Wait, keep with a person, use ordinary software or do by hand: 15
 Plan saved to my-plan.md
 ```
 
-For your own company, make a copy of [`workflows.csv`](workflows.csv) called `my-workflows.csv`. Open it in any spreadsheet program, add one workflow per line, and save it as "CSV UTF-8". Files that start with `my-` are kept out of git.
+For your own company, make a copy of [`workflows.csv`](workflows.csv) called `my-workflows.csv`. Open it in any spreadsheet program, add one workflow per line, and save it as "CSV UTF-8". Commas and semicolons both work. Files that start with `my-` are kept out of git.
 
 | Column | What to write |
 |---|---|
@@ -199,7 +206,7 @@ For your own company, make a copy of [`workflows.csv`](workflows.csv) called `my
 | `data_sensitivity` | `public`, `internal`, `personal` (names, emails) or `restricted` (bank, health, ID, passwords) |
 | `data_ready` | `one_place`, `scattered` or `not_written_down` |
 | `harm_if_wrong` | `low` (a small annoyance), `medium` (some money or goodwill), `high` (expensive) or `severe` (someone gets hurt, or it can't be undone) |
-| `who_checks` | The person who looks at the result. Write `nobody` if that's true |
+| `who_checks` | The person who looks at the result. Write `nobody` if that's true. An AI or a tool doesn't count |
 | `how_easy_to_check` | `quick`, `some_work` or `hard` (as hard as doing it) |
 | `decides_about_people` | `yes` if it decides who gets hired, dismissed, paid or turned down |
 | `exact_rules` | `yes` if you could write every step as a fixed rule |
@@ -219,15 +226,20 @@ For your own company, make a copy of [`workflows.csv`](workflows.csv) called `my
 The steps and weights are our judgement, not a standard. Try your own:
 
 ```bash
-python3 plan.py my-workflows.csv --out my-plan-2.md --weights time=1,data=2,harm=5,check=3
+python3 plan.py my-workflows.csv --out my-plan-2.md --weights time=1,data=2,harm=5,check=3 --people 60
 ```
 
 **No weight can move a workflow off the "keep with a person" or "not yet" list.** Only a different answer in the spreadsheet can. The rules are at the top of [`plan.py`](plan.py).
 
+`--people` is how many people work at your company. It warns you if the hours add up to more than they could work.
+
+The program never suggests a workflow as the pilot if a mistake would be expensive, whatever the weights. It also holds back anything that takes over 1,600 hours a month until you've checked the numbers.
+
 ### What it can't do
 
-- **It believes your answers.** Mark a risky job as low harm, and it ranks it. A short list of English words, such as "refund" and "applicant", triggers a second look. It misses everything else.
-- **It sounds false alarms too.** "Plan the hire car booking" contains "hire", so it gets a second look.
+- **It believes your answers.** Mark a risky job as low harm, and it ranks it. **No flag doesn't mean safe.** It looks for a short list of English words, such as "refund" and "applicant", in the name, team and systems. "Decide who gets extra shifts" has none of them, so it could be suggested.
+- **It sounds false alarms too.** "Plan the hire car booking" contains "hire", and "Book a taxi" starts like "tax". Both get a second look, and so does anything with "invoice" in it.
+- **It can't tell if a checker is real.** It refuses "nobody", "TBC", "ChatGPT" and similar answers. It accepts any other name, so ask that person.
 - **It doesn't know if AI can do the work.** Only a pilot shows that.
 - **Cut-offs are blunt.** A workflow that takes 39 hours gets fewer points than one that takes 40.
 - **It doesn't count cost, savings or the law.**
@@ -248,7 +260,7 @@ python3 plan.py my-workflows.csv --out my-plan-2.md --weights time=1,data=2,harm
 | **Wrong when** | You can't yet say what they'd do in 90 days | Daily decisions can't wait for their next day | You want the skill inside your company from the start |
 | **Ask them** | What did you stop, and why? | Who builds it, and who answers when you're not here? | What do we own, and what happens if we leave? |
 
-You can also mix them. Some companies start with outside help and hire once they know what the job is. Others give the role to a good operations manager, with technical help. Whoever it is, someone inside your company should own the result.
+"Fractional" can also mean a partner that brings its own engineers, so ask which one you're getting. You can also mix them. Some companies start with outside help and hire once they know what the job is. Others give the role to a good operations manager, with technical help. Whoever it is, someone inside your company should own the result.
 
 For an employee, start with our [job description](templates/job-description.md).
 
@@ -307,7 +319,7 @@ Anything where a mistake hurts someone or can't be undone, and decisions about p
 Yes. The US agency NIST publishes a [free framework for voluntary use](https://www.nist.gov/itl/ai-risk-management-framework). It's built on [four functions: govern, map, measure and manage](https://airc.nist.gov/airmf-resources/airmf/5-sec-core/). This plan is much smaller and wasn't checked against it. Use NIST's when you need something more complete.
 
 **Should we buy an AI tool or have one built?**
-Buy when a normal product does the job. Build when the work depends on your own systems or rules, and you've shown it's worth doing. We compare the costs of [custom AI with Microsoft Copilot and Glean](https://slashdev.io/enterprise-ai/enterprise-ai-cost-build-vs-buy-copilot-glean).
+Buy when a normal product does the job. Build when the work depends on your own systems or rules, and you've shown it's worth doing.
 
 **What if nothing is ready?**
 Then don't start a pilot. Name owners, write things down and settle who may see which data. That work pays off with or without AI.
@@ -319,7 +331,7 @@ Then don't start a pilot. Name owners, write things down and settle who may see 
 - We ran `plan.py` on the made-up company on December 19, 2026, with Python 3.14 on a Mac. We didn't test other versions or systems.
 - The plan, the scoring and the templates are our judgement. **We haven't measured whether companies that use this ranking do better.**
 - The outside facts here come from the NIST and European Commission pages we link. We opened each one.
-- The tests cover each reason to hold work back, the scoring, broken spreadsheets and the numbers on this page. They can't show that the ranking is right for you.
+- The tests check each reason to hold work back, one risky name for every word on the list, about 40 ways to write "nobody", about 30 tool names, the scoring, damaged spreadsheets, and that the example tables and printed text on this page match the program. They don't check the advice, the templates or the other words on this page, and they can't show that the ranking is right for you.
 - The policy and job description are starting points. No lawyer has reviewed them.
 
 ```bash
@@ -332,7 +344,14 @@ python3 -m unittest
 
 ## Who makes this
 
-**[Slashdev](https://slashdev.io) is an AI-first software development company.** We work as an outside Director of AI for companies, and we build the systems too. See [how we approach AI across a whole company](https://slashdev.io/enterprise-ai), from its knowledge to the agents that use it.
+**[Slashdev](https://slashdev.io) is an AI-first software development company.** We offer this role as an outside partner, and we build the systems too.
+
+| If you need | Start here |
+|---|---|
+| AI that works across your whole company | [How we approach company AI](https://slashdev.io/enterprise-ai) |
+| To decide between buying and building | [Custom AI compared with Microsoft Copilot and Glean](https://slashdev.io/enterprise-ai/enterprise-ai-cost-build-vs-buy-copilot-glean) |
+
+Not sure where to start? **[Book a call](https://slashdev.io/book)**.
 
 ---
 
