@@ -45,12 +45,18 @@ FULL_TIME, TOO_MANY = 160, 1600
 # fine. This list is short and English only. It will always miss things.
 LOOK_AGAIN = (
     "cv", "resume", "recruit", "interview", "hire", "hiring", "applicant", "candidate",
-    "fire", "firing", "dismiss", "terminat", "layoff", "redundan", "disciplin",
-    "wage", "salar", "bonus", "pay", "invoice", "refund", "wire", "credit", "loan",
-    "mortgage", "tax", "fraud", "claim", "insur", "underwrit", "tenant", "evict",
+    "firing", "dismiss", "terminat", "layoff", "redundan", "disciplin",
+    "wage", "salar", "bonus", "invoice", "refund", "credit", "loan",
+    "mortgage", "fraud", "claim", "insur", "underwrit", "tenant", "evict",
     "diagnos", "medical", "medicat", "patient", "prescri", "dose", "dosage", "dosing",
-    "symptom", "therap", "triage", "injur", "safety", "gas", "crane",
-    "legal", "lawsuit", "court", "contract", "nda", "agreement", "password")
+    "symptom", "therap", "triage", "injur", "safety", "crane",
+    "legal", "lawsuit", "contract", "nda", "agreement", "password")
+# Short words only count in these forms, so "taxi" and "Firefox" are left alone.
+LOOK_AGAIN_FORMS = {
+    "fire": "fires?|fired", "wire": "wires?|wired|wiring", "gas": "gas|gases",
+    "tax": "tax|taxes|taxed|taxation", "court": "courts?|courtrooms?",
+    "pay": "pays?|paying|payments?|payrolls?|payouts?|payables?|paychecks?|payslips?|payees?"
+           "|paypal"}
 
 COLUMNS = ("workflow", "team", "owner", "times_per_month", "minutes_each",
            "goes_wrong_per_100", "data_sensitivity", "data_ready", "harm_if_wrong",
@@ -58,9 +64,11 @@ COLUMNS = ("workflow", "team", "owner", "times_per_month", "minutes_each",
            "exact_rules", "systems")
 # Answers that mean "there's no person here yet".
 NO_PERSON_START = ("no", "not", "none", "nil", "null", "unknown", "unclear",
-                   "pending", "someone", "anyone", "everyone", "to be")
+                   "pending", "someone", "somebody", "anyone", "everyone", "to be",
+                   "there is no", "there s no")
 NO_PERSON_EXACT = {"na", "n a"}     # exact, because Na Li is a person
-NO_PERSON_ANYWHERE = {"nobody", "noone", "tbd", "tbc", "tba", "vacant", "unassigned"}
+NO_PERSON_ANYWHERE = ("nobody", "noone", "no one", "tbd", "tbc", "tba", "vacant", "unassigned",
+                      "don t know", "dont know", "do not know")
 TOOL = {"ai", "chatgpt", "gpt", "openai", "claude", "anthropic", "gemini", "copilot",
         "grok", "perplexity", "llm", "bot", "chatbot", "robot", "tool", "software", "system",
         "app", "computer", "machine", "model", "algorithm", "automation", "automated",
@@ -232,12 +240,14 @@ def not_a_person(text):
     if not any(c.isalpha() for c in text):
         return "nobody"
     words = re.sub(r"[\W_]+", " ", re.sub(r"\ba\.i\b", "ai", text)).strip()
+    if re.match(r"\W*n ?/ ?a\b", text):     # "n/a for now", but not "N. A. Smith"
+        return "nobody"
     if words in NO_PERSON_EXACT or any((words + " ").startswith(x + " ")
                                        for x in NO_PERSON_START):
         return "nobody"
-    words = [re.sub(r"^gpt\d+\w*$", "gpt", x) for x in words.split()]
-    if NO_PERSON_ANYWHERE & set(words):
+    if any(f" {x} " in f" {words} " for x in NO_PERSON_ANYWHERE):
         return "nobody"
+    words = [re.sub(r"^gpt\d+\w*$", "gpt", x) for x in words.split()]
     words = {x for x in words if not x[0].isdigit()}
     return "tool" if words & TOOL and words <= TOOL | TOOL_EXTRA else None
 
@@ -294,11 +304,18 @@ def other_weights(weights):
     return options
 
 
-def look_again(w):
-    """Why this can't be the pilot until someone has looked again."""
+def risky_words(w):
+    """Words on our list that appear in the name, team or systems."""
     text = unicodedata.normalize("NFKD", f"{w.workflow} | {w.team} | {w.systems}".lower())
     text = "".join(c for c in text if not unicodedata.combining(c))
-    words = [x for x in LOOK_AGAIN if re.search(r"(?<![a-z])" + x, text)]
+    return ([x for x in LOOK_AGAIN if re.search(r"(?<![a-z])" + x, text)]
+            + [x for x, forms in LOOK_AGAIN_FORMS.items()
+               if re.search(rf"(?<![a-z])({forms})(?![a-z])", text)])
+
+
+def look_again(w):
+    """Why the program won't suggest this as the pilot."""
+    words = risky_words(w)
     reasons = [f"its name, team or systems contain \"{', '.join(words)}\""] if words else []
     if w.harm_if_wrong == "high":
         reasons.append("a mistake would be expensive")
@@ -376,6 +393,12 @@ def make_plan(workflows, weights):
                     table(("Workflow", "Hours a month", "Why"),
                           [(md(w.workflow), num(w.hours), sentence(r))
                            for w, r in groups[group]])]
+        risky = [w for w, _ in groups[group] if risky_words(w)]
+        if group == SOFTWARE and risky:
+            out.append("**Careful with these.** Software can repeat a mistake very quickly. Have "
+                       "a person check the rules first, and approve the results:\n\n" + "\n".join(
+                           f"- **{md(w.workflow)}:** its name, team or systems contain "
+                           f"\"{', '.join(risky_words(w))}\"." for w in risky))
     out += days([w for _, w in ranked], weights, groups)
     out += ["## What this plan can't tell you",
             "- Whether an AI tool is good enough at this work. Only the pilot shows that.\n"
@@ -387,10 +410,14 @@ def make_plan(workflows, weights):
 
 
 def people_text(workflows):
-    total = sum(w.hours for w in workflows)
-    return ("Each figure is rounded down to a tenth of an hour. The total is the work of about "
-            f"{num(total / FULL_TIME)} people, at {FULL_TIME} hours a month each. **If that "
-            "looks wrong for your company, check the numbers first.**")
+    people = num(sum(w.hours for w in workflows) / FULL_TIME)
+    if sum(w.hours for w in workflows) < FULL_TIME:
+        people = "less than one person"
+    else:
+        people = f"about {people} {'person' if people == '1' else 'people'}"
+    return ("Each figure is rounded down to a tenth of an hour. The total is the work of "
+            f"{people}, at {FULL_TIME} hours a month each. **If that looks wrong for your "
+            "company, check the numbers first.**")
 
 
 def first_project_text(ranked):
@@ -435,6 +462,9 @@ def ranking_text(ranked, weights):
     if notes:
         text += ("\n\n**Look again before you start these.** We never pick them as the pilot:"
                  "\n\n" + "\n".join(notes))
+    if any(risky_words(w) for _, w in ranked):
+        text += ("\n\nIf it's a false alarm, you can still choose it yourself. Go through the "
+                 "first checkbox below and write down why.")
     return text
 
 
@@ -468,18 +498,26 @@ def days(ranked, weights, groups):
     choices = [w for w in ranked if not look_again(w)]
     pilot = choices[0] if choices else None
     ties = [w for w in choices if score(w, weights) == score(pilot, weights)]
+    flagged = any(risky_words(w) for w in ranked)
+    # Can a new answer in the spreadsheet change anything? It can't clear a risky word.
+    fixable = bool(groups[NOT_YET]) or any(look_again(w) and not risky_words(w) for w in ranked)
+    confirm = ("Confirm this doesn't affect who gets hired, paid, treated, insured or turned "
+               "down, anyone's safety, a payment or a legal right. The program can't tell. If "
+               "it does, stop.")
     todo = ["Name one person who owns AI and can stop any project.",
-            "Sit with the people who do this work. Correct the spreadsheet and run this again.",
+            "Sit with the people who do this work, and correct the spreadsheet."
+            + (" If an answer changes, run this again." if pilot or fixable else ""),
             "List every AI tool in use, including free ones, in the vendor and tool register.",
             "Agree the AI use policy, and tell everyone about it."]
     if pilot:
-        todo = ["Confirm this doesn't affect who gets hired, paid, treated, insured or turned "
-                "down, anyone's safety, a payment or a legal right. The program can't tell. If "
-                "it does, stop.",
+        todo = [confirm,
                 f"Confirm {md(pilot.who_checks)} has agreed to check every result."] + todo
+    else:
+        todo = [f"If you choose a workflow yourself, do this first: {confirm}"] + todo
     if len(ties) > 1:
         todo.append("These have the same score: " + "; ".join(md(w.workflow) for w in ties)
-                    + ". Let their owners choose. We used the one that takes the most hours.")
+                    + ". Let their owners choose. We used the one that takes the most hours. "
+                    "If they choose another, go through the first two checkboxes for that one too.")
     missing = [w for g in (PERSON, NOT_YET) for w, _ in groups[g] if missing_people(w)]
     if missing:
         todo.append("Name the missing owner or checker for: "
@@ -501,12 +539,18 @@ def days(ranked, weights, groups):
                 "answers, and only you can say if they're right:", pilot_table(pilot)]
     out.append(checklist(todo))
     if not pilot:
+        steps = []
+        if fixable:
+            steps += ["Work through the reasons above, then run this again with the new answers."]
+        if flagged:
+            steps += ["Decide whether each name under \"look again\" is a false alarm, and write "
+                      "down why. No answer in the spreadsheet clears a word in the name."]
+        if not steps:
+            steps = ["Look for other workflows. Nothing on this list is a job for AI."]
         return out + [
             "## Days 31 to 60: fix what's in the way",
             "**Result: at least one workflow that's ready, or a clear decision to wait.**",
-            checklist(["Work through the reasons above, starting with the \"not yet\" and "
-                       "\"look again\" ones.", "Run this again with the new answers.",
-                       "Don't start a pilot just to keep to a calendar."]),
+            checklist(steps + ["Don't start a pilot just to keep to a calendar."]),
             "## Days 61 to 90: decide again",
             "**Result: a pilot with an owner and a stop rule, or a written reason not to "
             "start.**"]
@@ -555,6 +599,12 @@ def pilot_table(w):
 # ---- Command line -----------------------------------------------------------
 
 
+def parse_people(text):
+    if not re.fullmatch(r"[0-9]{1,7}", text):
+        raise argparse.ArgumentTypeError("use a whole number, such as 60")
+    return int(text)
+
+
 def parse_weights(text):
     weights = dict(WEIGHTS)
     for part in text.split(","):
@@ -574,7 +624,7 @@ def main(argv=None):
     parser.add_argument("--out", required=True, help="a new file for the plan")
     parser.add_argument("--weights", type=parse_weights, default=WEIGHTS,
                         help="such as time=3,data=2,harm=3,check=2 (the default)")
-    parser.add_argument("--people", type=int, default=0,
+    parser.add_argument("--people", type=parse_people, default=0,
                         help="how many people work there, to question impossible hours")
     args = parser.parse_args(argv)
     try:

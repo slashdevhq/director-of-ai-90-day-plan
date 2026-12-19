@@ -39,6 +39,8 @@ Each part gets 0 to 3 points. Score = time x 3 + data x 2 + harm x 3 + check x 2
 - **Draft reminders for late invoices:** its name, team or systems contain "invoice".
 - **Draft replies to refund requests:** its name, team or systems contain "refund".
 
+If it's a false alarm, you can still choose it yourself. Go through the first checkbox below and write down why.
+
 ### Would other weights change the order?
 
 We ranked the list with 9 sets of weights: yours, then yours with one part counted double or left out. Sets that can't change the order are skipped.
@@ -107,6 +109,10 @@ It gives the same answer every time, which is what these need.
 | Copy approved hours into payroll | 12 | The steps follow exact rules |
 | Set up a new customer in three systems | 11.6 | The steps follow exact rules |
 
+**Careful with these.** Software can repeat a mistake very quickly. Have a person check the rules first, and approve the results:
+
+- **Copy approved hours into payroll:** its name, team or systems contain "pay".
+
 ## Too small for now
 
 Fine to do by hand.
@@ -136,10 +142,10 @@ The program suggests **Sort the shared inbox** as the pilot. It relied on these 
 - [ ] Confirm this doesn't affect who gets hired, paid, treated, insured or turned down, anyone's safety, a payment or a legal right. The program can't tell. If it does, stop.
 - [ ] Confirm Service lead has agreed to check every result.
 - [ ] Name one person who owns AI and can stop any project.
-- [ ] Sit with the people who do this work. Correct the spreadsheet and run this again.
+- [ ] Sit with the people who do this work, and correct the spreadsheet. If an answer changes, run this again.
 - [ ] List every AI tool in use, including free ones, in the vendor and tool register.
 - [ ] Agree the AI use policy, and tell everyone about it.
-- [ ] These have the same score: Sort the shared inbox; Answer emails about the next visit. Let their owners choose. We used the one that takes the most hours.
+- [ ] These have the same score: Sort the shared inbox; Answer emails about the next visit. Let their owners choose. We used the one that takes the most hours. If they choose another, go through the first two checkboxes for that one too.
 - [ ] Name the missing owner or checker for: Translate safety instructions; Write social media posts; Order cleaning supplies.
 - [ ] Measure "Sort the shared inbox" for a week: time and mistakes. The spreadsheet says 1.5 minutes each and 6 in 100 go wrong.
 - [ ] The pilot uses personal data. Before any of it goes into a tool, check the vendor's contract, where the data goes and who can see it.

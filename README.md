@@ -144,7 +144,7 @@ This is a **made-up** cleaning and maintenance company with 60 people. We invent
 
 Six more are "not yet". Entering supplier invoices takes 31 hours a month and looks tempting, but it uses bank details. The weekly cleaning schedule already goes wrong 22 times in 100, so the process comes first.
 
-Two of the ten on the ranked list need a second look: "Draft replies to refund requests" and "Draft reminders for late invoices". Their answers looked fine, but the words "refund" and "invoice" made the program ask, so it won't suggest either as the pilot. The second one may well be a false alarm. Someone has to look and decide.
+Two of the ten on the ranked list need a second look: "Draft replies to refund requests" and "Draft reminders for late invoices". Their answers looked fine, but the words "refund" and "invoice" made the program ask, so it won't suggest either as the pilot. The second one may well be a false alarm. If it is, you can still choose that workflow yourself. Go through the warning below first.
 
 ### The warning that comes with every pilot
 
@@ -238,8 +238,8 @@ The program never suggests a workflow as the pilot if a mistake would be expensi
 ### What it can't do
 
 - **It believes your answers.** Mark a risky job as low harm, and it ranks it. **No flag doesn't mean safe.** It looks for a short list of English words, such as "refund" and "applicant", in the name, team and systems. "Decide who gets extra shifts" has none of them, so it could be suggested.
-- **It sounds false alarms too.** "Plan the hire car booking" contains "hire", and "Book a taxi" starts like "tax". Both get a second look, and so does anything with "invoice" in it.
-- **It can't tell if a checker is real.** It refuses "nobody", "TBC", "ChatGPT" and similar answers. It accepts any other name, so ask that person.
+- **It sounds false alarms too.** "Plan the hire car booking" contains "hire", so it gets a second look. So does anything with "invoice" in it.
+- **It can't tell if a checker is real.** It refuses "nobody", "TBC", "ChatGPT" and similar answers. It accepts any other name, so ask that person. If it refuses a real name, write the job title instead.
 - **It doesn't know if AI can do the work.** Only a pilot shows that.
 - **Cut-offs are blunt.** A workflow that takes 39 hours gets fewer points than one that takes 40.
 - **It doesn't count cost, savings or the law.**
@@ -331,7 +331,7 @@ Then don't start a pilot. Name owners, write things down and settle who may see 
 - We ran `plan.py` on the made-up company on December 19, 2026, with Python 3.14 on a Mac. We didn't test other versions or systems.
 - The plan, the scoring and the templates are our judgement. **We haven't measured whether companies that use this ranking do better.**
 - The outside facts here come from the NIST and European Commission pages we link. We opened each one.
-- The tests check each reason to hold work back, one risky name for every word on the list, about 40 ways to write "nobody", about 30 tool names, the scoring, damaged spreadsheets, and that the example tables and printed text on this page match the program. They don't check the advice, the templates or the other words on this page, and they can't show that the ranking is right for you.
+- The tests check each reason to hold work back, one risky name for every word on the list, about 50 ways to write "nobody", about 30 tool names, the scoring, damaged spreadsheets, and that the example tables and printed text on this page match the program. They don't check the advice, the templates or the other words on this page, and they can't show that the ranking is right for you.
 - The policy and job description are starting points. No lawyer has reviewed them.
 
 ```bash
@@ -350,6 +350,7 @@ python3 -m unittest
 |---|---|
 | AI that works across your whole company | [How we approach company AI](https://slashdev.io/enterprise-ai) |
 | To decide between buying and building | [Custom AI compared with Microsoft Copilot and Glean](https://slashdev.io/enterprise-ai/enterprise-ai-cost-build-vs-buy-copilot-glean) |
+| Your company's knowledge in one place | [How a company brain is designed](https://slashdev.io/enterprise-ai/company-brain-architecture) |
 
 Not sure where to start? **[Book a call](https://slashdev.io/book)**.
 

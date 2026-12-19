@@ -60,7 +60,10 @@ NOBODY = ("", "-", "--", "\u2013", "\u2014", "?", "0", "#N/A", "N/A", "n.a.", "n
           "None yet",
           "nobody", "Nobody.", "nobody yet", "Currently nobody", "no one", "No-one", "no\u2010one",
           "noone", "At night noone", "no", "no owner", "not assigned", "nil", "null", "unknown",
-          "unclear", "pending", "someone", "anyone", "everyone", "TBD", "Manager (TBD)", "TBC",
+          "unclear", "pending", "someone", "somebody", "anyone",
+          "n/a for now", "N/A - see Kim", "There is no one", "there is no checker",
+          "There's no owner", "At night no one", "don't know", "We don\u2019t know", "dont know",
+          "I do not know", "everyone", "TBD", "Manager (TBD)", "TBC",
           "T.B.A.: tba", "to be decided", "to be confirmed", "vacant", "Role vacant", "unassigned")
 TOOLS = ("AI", "A.I. tool", "ChatGPT", "the tool", "GPT-5", "gpt4o", "Open AI assistant", "OpenAI",
          "Claude", "Anthropic Claude", "Anthropic", "Gemini", "Microsoft Copilot", "Grok",
@@ -203,7 +206,7 @@ class Scores(Case):
 
 class Plans(Case):
     def test_each_risky_word_stops_the_pilot(self):
-        self.assertEqual(set(RISKY), set(plan.LOOK_AGAIN))
+        self.assertEqual(set(RISKY), set(plan.LOOK_AGAIN) | set(plan.LOOK_AGAIN_FORMS))
         for word, name in RISKY.items():
             with self.subTest(name):
                 w = self.read(dict(workflow=name))[0]
@@ -211,6 +214,54 @@ class Plans(Case):
                 _, text = self.run_plan(csv_text(dict(workflow=name, times_per_month="5000",
                                                       minutes_each="1"), {}))
                 self.assertIn("suggests **Sort emails** as the pilot", text)
+
+    def test_short_words_need_the_right_form(self):
+        for name in ("Draw wireframes", "Book taxis", "Send courtesy emails", "Update Firefox",
+                     "Order gaskets", "Fix wireless", "Sort paypoint leaflets", "Plan campfires"):
+            with self.subTest(name):
+                self.assertEqual(plan.look_again(self.read(dict(workflow=name))[0]), [])
+        for name in ("Wire transfer", "wiring plans", "Payroll", "Payment runs", "PayPal",
+                     "Accounts payable", "Taxes", "Court-room dates", "Gas", "Who gets fired",
+                     "Paying bills", "send_payments"):
+            with self.subTest(name):
+                self.assertTrue(plan.look_again(self.read(dict(workflow=name))[0]))
+
+    def test_a_false_alarm_has_a_way_out(self):
+        rule = "Confirm this doesn't affect who gets hired"
+        _, text = self.run_plan(csv_text(dict(workflow="Pay bills")))
+        self.assertIn("you can still choose it yourself. Go through the first checkbox below and "
+                      "write down why.", text)
+        self.assertIn(rule, next(x for x in text.splitlines() if x.startswith("- [ ]")))
+        self.assertNotIn("run this again", text.lower())
+        self.assertIn('Decide whether each name under "look again" is a false alarm', text)
+        for fixable in (dict(who_checks=""), dict(harm_if_wrong="high")):
+            _, text = self.run_plan(csv_text(fixable))
+            self.assertIn("run this again with the new answers", text)
+            self.assertNotIn("false alarm", text)
+            self.assertIn(rule, next(x for x in text.splitlines() if x.startswith("- [ ]")))
+        _, text = self.run_plan(csv_text(dict(exact_rules="yes")))
+        self.assertIn("Nothing on this list is a job for AI", text)
+
+    def test_risky_names_in_ordinary_software_get_a_warning(self):
+        _, text = self.run_plan(csv_text(dict(exact_rules="yes", workflow="Send payments"),
+                                         dict(exact_rules="yes", workflow="Send reminders")))
+        warning = text.split("**Careful with these.**")[1].split("\n## ")[0]
+        self.assertIn('**Send payments:** its name, team or systems contain "pay".', warning)
+        self.assertNotIn("Send reminders", warning)
+        _, text = self.run_plan(csv_text(dict(exact_rules="yes")))
+        self.assertNotIn("Careful with these", text)
+
+    def test_number_of_people_in_words(self):
+        for times, words in (("80", "less than one person,"), ("3199", "less than one person,"),
+                             ("3200", "about 1 person,"), ("6400", "about 2 people,")):
+            _, text = self.run_plan(csv_text(dict(times_per_month=times)))
+            self.assertIn(f"The total is the work of {words}", text)
+
+    def test_bad_number_of_people(self):
+        for people in ("-5", "2.5", "sixty"):
+            with self.subTest(people), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit):
+                    self.run_plan(csv_text({}), f"--people={people}")
 
     def test_team_and_systems_are_checked_too(self):
         for change in (dict(team="Payroll"), dict(systems="Email; Claims portal")):
@@ -275,6 +326,7 @@ class Plans(Case):
             dict(workflow="Pay bills", times_per_month="3000"), dict(workflow="A1"),
             dict(workflow="B1")))
         self.assertIn("These have the same score: A1; B1.", text)
+        self.assertIn("If they choose another, go through the first two checkboxes", text)
         self.assertNotIn("top score", text)
 
     def test_weights_text_says_how_many_sets_were_really_compared(self):
