@@ -1,0 +1,7 @@
+.DS_Store
+__pycache__/
+.env
+.env.*
+# Your own lists and plans describe how your company works. Keep them private
+my-*
+private/

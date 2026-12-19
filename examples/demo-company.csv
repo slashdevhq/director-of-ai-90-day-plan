@@ -1,0 +1,26 @@
+workflow,team,owner,times_per_month,minutes_each,goes_wrong_per_100,data_sensitivity,data_ready,harm_if_wrong,who_checks,how_easy_to_check,decides_about_people,exact_rules,systems
+Sort the shared inbox,Customer service,Service manager,1600,1.5,6,personal,one_place,medium,Service lead,quick,no,no,Shared email; scheduling app
+Answer emails about the next visit,Customer service,Service manager,420,5,4,personal,one_place,low,Service lead,quick,no,no,Shared email; scheduling app
+Write inspection reports from site notes,Operations,Operations manager,180,20,7,internal,one_place,medium,Site supervisor,some_work,no,no,Inspection app; shared drive
+Draft quotes from site visit notes,Sales,Sales manager,70,45,9,internal,scattered,medium,Sales manager,some_work,no,no,Email; spreadsheets; quoting tool
+Write monthly customer reports,Operations,Operations manager,45,60,8,internal,scattered,medium,Account manager,some_work,no,no,Inspection app; spreadsheets
+Write up meeting notes and actions,All teams,Office manager,60,25,,internal,scattered,low,Meeting host,quick,no,no,Calendar; shared drive
+Answer staff questions about company policies,HR,HR manager,110,6,10,internal,scattered,medium,HR manager,quick,no,no,Staff handbook; chat
+Draft reminders for late invoices,Finance,Finance manager,85,8,3,personal,one_place,medium,Bookkeeper,quick,no,no,Accounting system; email
+Research possible new customers,Sales,Sales manager,50,25,,public,scattered,low,Sales rep,some_work,no,no,Web; CRM
+Draft replies to refund requests,Customer service,Service manager,40,9,5,personal,one_place,medium,Service manager,quick,no,no,Shared email; accounting system
+Shortlist job applicants,HR,HR manager,90,12,,personal,one_place,high,HR manager,some_work,yes,no,Job board; email
+Approve supplier payments,Finance,Finance manager,310,2,1,restricted,one_place,severe,Managing director,some_work,no,no,Accounting system; bank
+Respond to injury and damage claims,Operations,Managing director,6,90,,restricted,scattered,severe,Managing director,hard,yes,no,Email; insurer portal
+Decide yearly pay raises,HR,Managing director,5,60,,restricted,scattered,high,Managing director,hard,yes,no,Spreadsheets; HR system
+Enter supplier invoices,Finance,Finance manager,310,6,3,restricted,one_place,medium,Bookkeeper,quick,no,no,Email; accounting system
+Build the weekly cleaning schedule,Operations,Operations manager,4,300,22,personal,scattered,medium,Operations manager,some_work,no,no,Scheduling app; spreadsheets
+Update the CRM after customer calls,Sales,Sales manager,260,5,15,personal,not_written_down,low,Sales rep,quick,no,no,Phone; CRM
+Read customer contracts for unusual terms,Sales,Managing director,10,75,,internal,one_place,high,Managing director,hard,no,no,Shared drive
+Translate safety instructions,Operations,Operations manager,5,60,,internal,one_place,severe,nobody,hard,no,no,Shared drive
+Order cleaning supplies,Operations,Operations manager,8,30,5,internal,one_place,low,nobody,quick,no,no,Supplier websites
+Write social media posts,Marketing,,12,40,,public,scattered,low,Office manager,quick,no,no,Social media accounts
+Send visit reminders,Customer service,Service manager,900,1,2,personal,one_place,low,Service lead,quick,no,yes,Scheduling app; text messages
+Copy approved hours into payroll,Finance,Finance manager,240,3,2,personal,one_place,medium,Bookkeeper,quick,no,yes,Time clock app; payroll system
+Set up a new customer in three systems,Customer service,Service manager,14,50,11,personal,one_place,medium,Service lead,quick,no,yes,CRM; scheduling app; accounting system
+Write job adverts,HR,HR manager,3,60,0,public,one_place,low,HR manager,quick,no,no,Job board
